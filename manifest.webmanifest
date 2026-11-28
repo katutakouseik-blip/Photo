@@ -1,0 +1,23 @@
+{
+  "name": "撮影ツールボックス",
+  "short_name": "撮影ツール",
+  "description": "露出・被写界深度・ND・光の時間・構図・星空・色づくりレシピ・撮影メモ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#111214",
+  "theme_color": "#1d1f23",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "露出", "url": "./#exposure" },
+    { "name": "光の時間", "url": "./#light" },
+    { "name": "星空", "url": "./#stars" },
+    { "name": "レシピ", "url": "./#recipe" }
+  ]
+}

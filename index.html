@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>撮影ツールボックス</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d1f23">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="撮影ツール">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 道具らしく、簡潔で正確。撮影現場で片手で使える。
+   IDEA: カメラ上面の液晶パネル＋ダイヤル。結果は大きな数字で読む。
+   PICTURE: 各ツールの結果表示（液晶）そのものが主役。DOFは距離バー、光は1日のタイムライン、構図は写真＋グリッド。
+   COLOUR and TYPE: グラファイトのボディ、白、赤いアクセント1色。Zen Kaku Gothic New＋数字はBarlow Condensed。
+   LAYOUT: 上にタイトルとタブ、下に1ツール1画面。600px以下は縦積み。 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--ink:light-dark(#16171a,#ecedef);--mute:light-dark(#5d616b,#a2a6ae);--body:#1d1f23;--lcd:light-dark(#f1f3f5,#1b1d21);--line:light-dark(#dcdfe4,#2c2f35);--red:#e2231a;--hi:light-dark(#fde8e7,#3a1715)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--body);color:#f2f2f2;padding-bottom:0;padding-top:max(clamp(22px,4vw,48px),env(safe-area-inset-top))}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left));padding-right:max(5vw,16px,env(safe-area-inset-right))}
+footer.band{padding-bottom:max(clamp(22px,4vw,48px),env(safe-area-inset-bottom))}
+header h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+header h1 i{display:inline-block;width:.32em;height:.32em;border-radius:50%;background:var(--red);margin-left:.18em;vertical-align:.5em}
+header p{margin:0 0 22px;color:#b9bcc3}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:#c9ccd2;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:500;min-height:44px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+section{display:none}section.on{display:block}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px}
+.lead{color:var(--mute);margin:0 0 24px;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(18px,3vw,40px);align-items:start}
+.ctl{display:grid;gap:16px}
+label{display:grid;gap:6px;font-size:14px;color:var(--mute);font-weight:500}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input[type=number],input[type=date],select{min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.lcd{background:var(--lcd);border-radius:18px;padding:clamp(18px,3vw,30px);border:1px solid var(--line)}
+.big{font:600 clamp(56px,11vw,108px)/1 "Barlow Condensed",sans-serif;letter-spacing:-.01em;white-space:nowrap}
+.big small{font-size:.4em;color:var(--mute);margin-left:.15em}
+.k{font-size:14px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.stats b{display:block;font:600 30px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+.warn{background:var(--hi);border-radius:10px;padding:10px 14px;margin-top:14px;font-size:15px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{min-height:46px;padding:10px 20px;border-radius:10px;border:0;background:var(--red);color:#fff;font-weight:700;cursor:pointer}
+.btn.sub{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.bar{position:relative;height:56px;margin-top:22px;border-radius:10px;background:linear-gradient(90deg,var(--line),transparent);overflow:hidden}
+.bar .z{position:absolute;top:0;bottom:0;background:var(--red);opacity:.85;border-radius:4px}
+.bar .f{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+.tl{position:relative;height:64px;border-radius:10px;overflow:hidden;margin-top:18px;background:#0e1830}
+.tl div{position:absolute;top:0;bottom:0}
+.times{display:grid;gap:0;margin-top:18px}
+.times div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.times b{font:600 22px/1.2 "Barlow Condensed",sans-serif;white-space:nowrap}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.cv{position:relative;width:100%;aspect-ratio:3/2;border-radius:14px;overflow:hidden;background:#222}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%}
+.file{display:inline-flex;align-items:center;gap:8px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.out{order:-1}}
+@media(prefers-reduced-motion:no-preference){section.on{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>撮影ツールボックス<i></i></h1>
+  <p>露出・ピント・NDの計算、光の時間、構図チェックをひとつに。</p>
+  <nav id="nav">
+    <a href="#exposure">露出</a><a href="#dof">被写界深度</a><a href="#nd">ND・長秒</a><a href="#light">光の時間</a><a href="#grid">構図</a><a href="#stars">星空</a><a href="#recipe">レシピ</a><a href="#memo">メモ</a>
+  </nav>
+</div></header>
+
+<main class="band"><div class="wrap">
+
+<section id="exposure">
+  <h2>等価露出と手ブレ限界</h2>
+  <p class="lead">今の適正露出を入れて、絞りやISOを変えると同じ明るさになるシャッター速度を出します。</p>
+  <div class="grid">
+    <div class="ctl">
+      <div class="k">基準（今の適正露出）</div>
+      <div class="row">
+        <label>絞り<select id="eN"></select></label>
+        <label>シャッター<select id="eT"></select></label>
+        <label>ISO<select id="eI"></select></label>
+      </div>
+      <div class="k">変更後</div>
+      <label>絞り <span id="nNv"></span><input type="range" id="nN" min="0" step="1"></label>
+      <label>ISO <span id="nIv"></span><input type="range" id="nI" min="0" step="1"></label>
+      <div class="row">
+        <label>焦点距離 (mm)<input type="number" id="hF" value="50" min="1"></label>
+        <label>センサー<select id="hC"><option value="1">フルサイズ</option><option value="1.5" selected>APS-C</option><option value="2">マイクロフォーサーズ</option></select></label>
+        <label>手ブレ補正 (段)<input type="number" id="hS" value="0" min="0" max="8"></label>
+      </div>
+    </div>
+    <div class="lcd out">
+      <div class="k">必要なシャッター速度</div>
+      <div class="big" id="eOut"></div>
+      <div class="stats">
+        <div><span class="k">露出値</span><b id="eEV"></b></div>
+        <div><span class="k">手ブレ限界</span><b id="eHand"></b></div>
+        <div><span class="k">明るさの目安</span><b id="eScene" style="font-family:inherit;font-size:18px;white-space:normal"></b></div>
+      </div>
+      <div id="eWarn"></div>
+      <button class="btn sub" id="eMemo" style="margin-top:18px">この設定をメモに送る</button>
+    </div>
+  </div>
+</section>
+
+<section id="dof">
+  <h2>被写界深度</h2>
+  <p class="lead">ピントが合って見える範囲を計算します。背景をぼかしたい・全部シャープにしたい時に。</p>
+  <div class="grid">
+    <div class="ctl">
+      <label>センサー<select id="dS">
+        <option value="0.03|1">フルサイズ</option><option value="0.02|1.5" selected>APS-C</option>
+        <option value="0.015|2">マイクロフォーサーズ</option><option value="0.011|2.7">1型</option><option value="0.005|4.5">スマホ（1/1.3型程度）</option>
+      </select></label>
+      <label>焦点距離（実焦点距離 mm） <span id="dFv"></span><input type="range" id="dF" min="4" max="400" value="50"></label>
+      <label>絞り <span id="dNv"></span><input type="range" id="dN" min="0" step="1"></label>
+      <label>被写体までの距離 <span id="dDv"></span><input type="range" id="dD" min="0.2" max="30" step="0.1" value="3"></label>
+    </div>
+    <div class="lcd out">
+      <div class="k">ピントが合う奥行き</div>
+      <div class="big" id="dOut"></div>
+      <div class="bar" id="dBar"><div class="z"></div><div class="f"></div></div>
+      <div class="axis"><span>0 m</span><span id="dMax"></span></div>
+      <div class="stats">
+        <div><span class="k">手前</span><b id="dNear"></b></div>
+        <div><span class="k">奥</span><b id="dFar"></b></div>
+        <div><span class="k">過焦点距離</span><b id="dH"></b></div>
+        <div><span class="k">35mm換算</span><b id="dEq"></b></div>
+        <div><span class="k">画角（対角）</span><b id="dAov"></b></div>
+      </div>
+      <p class="note">過焦点距離にピントを置くと、その半分から無限遠までがシャープに写ります（風景向け）。</p>
+    </div>
+  </div>
+</section>
+
+<section id="nd">
+  <h2>NDフィルター・長秒露光</h2>
+  <p class="lead">フィルターなしの適正シャッター速度から、NDを付けた時の露光時間を出します。タイマー付き。</p>
+  <div class="grid">
+    <div class="ctl">
+      <label>フィルターなしのシャッター<select id="ndT"></select></label>
+      <div><div class="k" style="margin-bottom:6px">NDフィルター</div><div class="seg" id="ndSeg"></div></div>
+    </div>
+    <div class="lcd out">
+      <div class="k">NDを付けた時の露光時間</div>
+      <div class="big" id="ndOut"></div>
+      <div class="stats"><div><span class="k">減光</span><b id="ndStop"></b></div><div><span class="k">タイマー</span><b id="ndTimer">—</b></div></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="btn" id="ndGo">タイマー開始</button><button class="btn sub" id="ndStopB">リセット</button></div>
+      <p class="note">30秒より長い場合はバルブ（B）モードで。</p>
+    </div>
+  </div>
+</section>
+
+<section id="light">
+  <h2>ゴールデンアワー・ブルーアワー</h2>
+  <p class="lead">日の出・日の入り前後の、光がやわらかく色づく時間を計算します。</p>
+  <div class="grid">
+    <div class="ctl">
+      <label>日付<input type="date" id="lD"></label>
+      <label>場所<select id="lP">
+        <option value="39.72|140.10">秋田</option><option value="43.06|141.35">札幌</option><option value="38.27|140.87">仙台</option>
+        <option value="35.68|139.77">東京</option><option value="35.01|135.77">京都</option><option value="34.69|135.50">大阪</option>
+        <option value="33.59|130.40">福岡</option><option value="26.21|127.68">那覇</option><option value="c">緯度・経度を入力</option>
+      </select></label>
+      <button class="btn sub" type="button" id="lGeo">現在地を使う</button>
+      <div class="row" id="lC" hidden>
+        <label>緯度<input type="number" id="lLat" step="0.01" value="39.72"></label>
+        <label>経度<input type="number" id="lLng" step="0.01" value="140.10"></label>
+      </div>
+    </div>
+    <div class="lcd out">
+      <div class="k" id="lNext">次のゴールデンアワー</div>
+      <div class="big" id="lOut"></div>
+      <div class="tl" id="lTl"></div>
+      <div class="axis"><span>0時</span><span>6</span><span>12</span><span>18</span><span>24時</span></div>
+      <div class="times" id="lTimes"></div>
+      <p class="note">時刻は端末の時刻帯で表示。地形や雲で前後します。</p>
+    </div>
+  </div>
+</section>
+
+<section id="grid">
+  <h2>構図ガイド</h2>
+  <p class="lead">写真を読み込んで、三分割や黄金比の線を重ねて構図を確認できます。写真は端末の外に送られません。</p>
+  <div class="grid">
+    <div class="ctl">
+      <div class="seg" id="gSeg"></div>
+      <label class="file btn sub" style="justify-content:center;color:var(--ink);font-size:16px">写真を選ぶ<input type="file" id="gFile" accept="image/*"></label>
+      <p class="note" id="gTip"></p>
+    </div>
+    <div class="out"><div class="cv"><canvas id="gCv"></canvas></div><p class="note" id="gName">サンプル画像を表示中</p></div>
+  </div>
+</section>
+
+<section id="stars">
+  <h2>星空撮影</h2>
+  <p class="lead">星が点のまま写る最長シャッター速度と、その日の月の明るさを確認します。</p>
+  <div class="grid">
+    <div class="ctl">
+      <label>センサー<select id="sS">
+        <option value="36|1|1.5">フルサイズ</option><option value="23.5|1.5|1.5" selected>APS-C</option>
+        <option value="17.3|2|1.333">マイクロフォーサーズ</option><option value="13.2|2.7|1.5">1型</option>
+      </select></label>
+      <div class="row">
+        <label>焦点距離 (mm)<input type="number" id="sF" value="16" min="1"></label>
+        <label>画素数 (万画素)<input type="number" id="sMP" value="2400" min="100" step="100"></label>
+      </div>
+      <label>絞り <span id="sNv"></span><input type="range" id="sN" min="0" step="1"></label>
+      <label>日付（月齢）<input type="date" id="sD"></label>
+    </div>
+    <div class="lcd out">
+      <div class="k">星が流れない最長シャッター（NPFルール）</div>
+      <div class="big" id="sOut"></div>
+      <div class="stats">
+        <div><span class="k">500ルール（目安）</span><b id="s500"></b></div>
+        <div><span class="k">おすすめISO</span><b id="sISO"></b></div>
+        <div><span class="k">月齢</span><b id="sAge"></b></div>
+        <div><span class="k">月の明るさ</span><b id="sIll"></b></div>
+      </div>
+      <div id="sMoon"></div>
+      <p class="note">NPFルールは画素の細かさも考えるので、高画素機では500ルールより短く出ます。等倍で見ないなら500ルールでも十分です。</p>
+    </div>
+  </div>
+</section>
+
+<section id="recipe">
+  <h2>色づくりレシピ</h2>
+  <p class="lead">富士フイルムGFXのフィルムシミュレーションと、ニコンZのピクチャーコントロールの設定を組み立てて保存できます。カメラのメニューと同じ順番で並んでいるので、見ながらそのまま入力できます。</p>
+  <div class="grid">
+    <div class="ctl">
+      <div class="seg" id="rBrand"><button type="button" data-b="fuji">富士フイルム GFX</button><button type="button" data-b="nikon">ニコン Z</button></div>
+      <label>レシピ名<input type="text" id="rName" placeholder="例：冬の秋田、青多め" style="min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></label>
+      <div class="k">サンプルから始める</div>
+      <div class="seg" id="rPre"></div>
+      <div class="ctl" id="rFields"></div>
+    </div>
+    <div class="out">
+      <div class="lcd">
+        <div class="k" id="rHead"></div>
+        <div style="font:600 clamp(30px,5vw,44px)/1.1 'Barlow Condensed','Zen Kaku Gothic New',sans-serif;margin:4px 0 14px" id="rTitle"></div>
+        <div class="times" id="rOut" style="margin-top:0"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="btn" id="rSave" type="button">レシピを保存</button><button class="btn sub" id="rCopy" type="button">テキストでコピー</button><button class="btn sub" id="rReset" type="button">初期値に戻す</button></div>
+        <p class="note" id="rNote"></p>
+      </div>
+      <div class="k" style="margin-top:22px" id="rCount"></div>
+      <div class="times" id="rList"></div>
+    </div>
+  </div>
+</section>
+
+<section id="memo">
+  <h2>撮影メモ</h2>
+  <p class="lead">うまくいった設定を残しておけます。この端末のブラウザにだけ保存されます。</p>
+  <div class="grid">
+    <form class="ctl" id="mF">
+      <label>タイトル<input type="text" id="mT" placeholder="例：夕方の海、逆光" style="min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></label>
+      <div class="row">
+        <label>絞り<input type="text" id="mN" placeholder="f/8" style="min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></label>
+        <label>シャッター<input type="text" id="mS" placeholder="1/250" style="min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></label>
+        <label>ISO<input type="text" id="mI" placeholder="100" style="min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></label>
+      </div>
+      <label>メモ<textarea id="mX" rows="3" style="font:inherit;font-size:16px;color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)" placeholder="場所、天気、気づいたこと"></textarea></label>
+      <button class="btn" type="submit">保存</button>
+    </form>
+    <div class="out">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="k" id="mCount"></span><button class="btn sub" id="mCopy" type="button">全部コピー</button></div>
+      <div class="times" id="mList"></div>
+    </div>
+  </div>
+</section>
+
+</div></main>
+<footer class="band"><div class="wrap">計算値は目安です。現場ではヒストグラムで確認を。</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const AP=[1,1.2,1.4,1.8,2,2.8,3.5,4,5.6,8,11,16,22];
+const SS=[60,30,15,8,4,2,1,1/2,1/4,1/8,1/15,1/30,1/60,1/125,1/250,1/500,1/1000,1/2000,1/4000,1/8000];
+const ISO=[50,100,200,400,800,1600,3200,6400,12800,25600];
+const fmtT=t=>{if(t>=60){const m=Math.floor(t/60),s=Math.round(t%60);return m+'分'+(s?s+'秒':'')}if(t>=0.95)return(t<10?Math.round(t*10)/10:Math.round(t))+'秒';return'1/'+Math.round(1/t)};
+const opt=(el,arr,f,sel)=>{el.innerHTML=arr.map((v,i)=>`<option value="${i}"${i===sel?' selected':''}>${f(v)}</option>`).join('')};
+
+/* 露出 */
+opt($('eN'),AP,v=>'f/'+v,8);opt($('eT'),SS,fmtT,13);opt($('eI'),ISO,v=>v,1);
+$('nN').max=AP.length-1;$('nN').value=4;$('nI').max=ISO.length-1;$('nI').value=3;
+const scene=ev=>ev>=15?'晴天の屋外':ev>=13?'薄曇り':ev>=11?'曇り・日陰':ev>=8?'明るい室内・夕暮れ':ev>=5?'室内・夜の街':ev>=2?'夜景':'星空・暗所';
+function expo(){
+  const N=AP[$('eN').value],t=SS[$('eT').value],I=ISO[$('eI').value];
+  const ev100=Math.log2(N*N/t)-Math.log2(I/100);
+  const N2=AP[$('nN').value],I2=ISO[$('nI').value];
+  $('nNv').textContent='f/'+N2;$('nIv').textContent=I2;
+  const t2=N2*N2/2**(ev100+Math.log2(I2/100));
+  $('eOut').textContent=fmtT(t2);
+  $('eEV').textContent='EV '+ev100.toFixed(1);
+  $('eScene').textContent=scene(ev100);
+  const f=+$('hF').value||50,c=+$('hC').value,s=+$('hS').value||0;
+  const lim=2**s/(f*c);$('eHand').textContent=fmtT(lim);
+  $('eWarn').innerHTML=t2>lim?`<div class="warn">手持ちだとブレやすい速さです。三脚を使うか、ISOを上げるか絞りを開けてください。</div>`:'';
+}
+['eN','eT','eI','nN','nI','hF','hC','hS'].forEach(id=>$(id).addEventListener('input',expo));
+
+/* 被写界深度 */
+$('dN').max=AP.length-1;$('dN').value=5;
+const m=x=>x>=100?Math.round(x)+' m':x>=10?x.toFixed(1)+' m':x>=1?x.toFixed(2)+' m':Math.round(x*100)+' cm';
+function dof(){
+  const [coc,crop]=$('dS').value.split('|').map(Number);
+  const f=+$('dF').value,N=AP[$('dN').value],s=+$('dD').value*1000;
+  $('dFv').textContent=f+' mm';$('dNv').textContent='f/'+N;$('dDv').textContent=m(s/1000);
+  const H=f*f/(N*coc)+f;
+  const near=s*(H-f)/(H+s-2*f),far=s<H?s*(H-f)/(H-s):Infinity;
+  $('dNear').textContent=m(near/1000);$('dFar').textContent=far===Infinity?'∞':m(far/1000);
+  $('dH').textContent=m(H/1000);$('dEq').textContent=Math.round(f*crop)+' mm';
+  $('dAov').textContent=Math.round(2*Math.atan(43.27/(2*f*crop))/R)+'°';
+  $('dOut').innerHTML=far===Infinity?'∞<small>無限遠まで</small>':m((far-near)/1000).replace(' ','<small>')+'</small>';
+  const max=Math.max(s/1000*2.5,5),pct=x=>Math.min(100,x/1000/max*100);
+  $('dMax').textContent=m(max);
+  const z=$('dBar').querySelector('.z');z.style.left=pct(near)+'%';z.style.width=(pct(far)-pct(near))+'%';
+  $('dBar').querySelector('.f').style.left=pct(s)+'%';
+}
+['dS','dF','dN','dD'].forEach(id=>$(id).addEventListener('input',dof));
+
+/* ND */
+const NDS=[[2,1],[4,2],[8,3],[16,4],[64,6],[400,8.6],[1000,10],[32000,15],[64000,16]];
+let ndI=6,timer=null,left=0;
+opt($('ndT'),SS.slice(6),fmtT,7);
+$('ndSeg').innerHTML=NDS.map((d,i)=>`<button type="button" data-i="${i}">ND${d[0]}</button>`).join('');
+function nd(){
+  const t=SS.slice(6)[$('ndT').value],st=NDS[ndI][1],r=t*2**st;
+  [...$('ndSeg').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===ndI));
+  $('ndOut').textContent=fmtT(r);$('ndStop').textContent=st+' 段';
+  return r;
+}
+$('ndSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){ndI=+b.dataset.i;nd()}});
+$('ndT').addEventListener('input',nd);
+const showT=()=>{$('ndTimer').textContent=left>0?fmtT(left):'完了'};
+$('ndGo').addEventListener('click',()=>{clearInterval(timer);left=Math.round(nd());showT();
+  timer=setInterval(()=>{left--;showT();if(left<=0){clearInterval(timer);$('ndTimer').style.color='var(--red)'}},1000);$('ndTimer').style.color=''});
+$('ndStopB').addEventListener('click',()=>{clearInterval(timer);$('ndTimer').textContent='—';$('ndTimer').style.color=''});
+
+/* 太陽 */
+const R=Math.PI/180,DAY=864e5,J1970=2440588,J2000=2451545,E=R*23.4397,J0=.0009;
+const toD=d=>d.valueOf()/DAY-.5+J1970-J2000,fromJ=j=>new Date((j+.5-J1970)*DAY);
+function sunTimes(date,lat,lng,angles){
+  const lw=-R*lng,phi=R*lat,d=toD(date),n=Math.round(d-J0-lw/(2*Math.PI));
+  const ds=J0+lw/(2*Math.PI)+n,M=R*(357.5291+.98560028*ds);
+  const L=M+R*(1.9148*Math.sin(M)+.02*Math.sin(2*M)+.0003*Math.sin(3*M))+R*102.9372+Math.PI;
+  const dec=Math.asin(Math.sin(E)*Math.sin(L));
+  const tr=a=>J2000+a+.0053*Math.sin(M)-.0069*Math.sin(2*L),noon=tr(ds);
+  const o={noon:fromJ(noon)};
+  for(const h of angles){const w=Math.acos((Math.sin(h*R)-Math.sin(phi)*Math.sin(dec))/(Math.cos(phi)*Math.cos(dec)));
+    const set=tr(J0+(w+lw)/(2*Math.PI)+n);o[h]=isNaN(w)?null:[fromJ(noon-(set-noon)),fromJ(set)]}
+  return o;
+}
+const hm=d=>d?d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'—';
+const now=new Date();$('lD').value=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+try{const sv=localStorage.getItem('photo-place');if(sv)$('lP').value=sv}catch(e){}
+function light(){
+  const p=$('lP').value;$('lC').hidden=p!=='c';
+  try{localStorage.setItem('photo-place',p)}catch(e){}
+  const [lat,lng]=p==='c'?[+$('lLat').value,+$('lLng').value]:p.split('|').map(Number);
+  const [y,mo,da]=$('lD').value.split('-').map(Number),base=new Date(y,mo-1,da,12);
+  const s=sunTimes(base,lat,lng,[-6,-4,-.833,6]);
+  if(!s[-.833]||!s[6]||!s[-6]){$('lOut').textContent='—';$('lTimes').innerHTML='<div>この日は白夜・極夜のため計算できません</div>';$('lTl').innerHTML='';return}
+  const C={blue:'#3d64c8',gold:'#f2a93b',day:'#9cc4ec'};
+  const segs=[
+    ['朝のブルーアワー',s[-6][0],s[-4][0],C.blue],['朝のゴールデンアワー',s[-4][0],s[6][0],C.gold],
+    ['夕方のゴールデンアワー',s[6][1],s[-4][1],C.gold],['夕方のブルーアワー',s[-4][1],s[-6][1],C.blue]];
+  const mid=new Date(y,mo-1,da),pc=d=>(d-mid)/DAY*100;
+  $('lTl').innerHTML=`<div style="left:${pc(s[6][0])}%;width:${pc(s[6][1])-pc(s[6][0])}%;background:${C.day}"></div>`+
+    segs.map(g=>`<div style="left:${pc(g[1])}%;width:${pc(g[2])-pc(g[1])}%;background:${g[3]}"></div>`).join('');
+  $('lTimes').innerHTML=segs.map(g=>`<div><span><span class="dot" style="background:${g[3]}"></span>${g[0]}</span><b>${hm(g[1])}–${hm(g[2])}</b></div>`).join('')+
+    `<div><span>日の出 / 日の入り</span><b>${hm(s[-.833][0])} / ${hm(s[-.833][1])}</b></div>`;
+  const t=new Date(),golds=[segs[1],segs[2]],nx=golds.find(g=>g[2]>t);
+  if(nx){$('lNext').textContent=(nx[1]<=t?'今がゴールデンアワー（'+nx[0]+'）':nx[0]);$('lOut').textContent=hm(nx[1])}
+  else{$('lNext').textContent='夕方のゴールデンアワー';$('lOut').textContent=hm(segs[2][1])}
+}
+['lD','lP','lLat','lLng'].forEach(id=>$(id).addEventListener('input',light));
+$('lGeo').addEventListener('click',()=>{
+  if(!navigator.geolocation){$('lGeo').textContent='この端末では使えません';return}
+  $('lGeo').textContent='取得中…';
+  navigator.geolocation.getCurrentPosition(p=>{
+    $('lP').value='c';$('lLat').value=p.coords.latitude.toFixed(2);$('lLng').value=p.coords.longitude.toFixed(2);
+    $('lGeo').textContent='現在地を使う';light()},
+   ()=>{$('lGeo').textContent='位置情報を取得できませんでした'},{timeout:10000,maximumAge:6e5})});
+
+/* 構図 */
+const GR=[['三分割','交点や線上に主役を置くと安定します。'],['黄金比','三分割より中央寄り。落ち着いた印象に。'],['対角線','斜めの線に沿わせると動きと奥行きが出ます。'],['中央・十字','左右対称の被写体や水平・垂直の確認に。'],['なし','']];
+let gI=0,img=null;
+$('gSeg').innerHTML=GR.map((g,i)=>`<button type="button" data-i="${i}">${g[0]}</button>`).join('');
+const cv=$('gCv'),cx=cv.getContext('2d');
+function draw(){
+  const W=cv.clientWidth,H=cv.clientHeight,r=devicePixelRatio||1;cv.width=W*r;cv.height=H*r;cx.setTransform(r,0,0,r,0,0);
+  if(img){const s=Math.max(W/img.width,H/img.height);cx.drawImage(img,(W-img.width*s)/2,(H-img.height*s)/2,img.width*s,img.height*s)}
+  else{const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2b3d6b');g.addColorStop(.55,'#f0a35a');g.addColorStop(.62,'#3b2d2a');g.addColorStop(1,'#1a1513');
+    cx.fillStyle=g;cx.fillRect(0,0,W,H);cx.fillStyle='#ffd58a';cx.beginPath();cx.arc(W*.667,H*.52,H*.07,0,7);cx.fill();
+    cx.fillStyle='#120e0d';cx.beginPath();cx.moveTo(0,H*.62);cx.lineTo(W*.2,H*.5);cx.lineTo(W*.38,H*.6);cx.lineTo(W*.55,H*.56);cx.lineTo(W,H*.64);cx.lineTo(W,H);cx.lineTo(0,H);cx.fill()}
+  [...$('gSeg').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===gI));$('gTip').textContent=GR[gI][1];
+  cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=1.5;cx.shadowColor='rgba(0,0,0,.6)';cx.shadowBlur=3;
+  const L=(a,b,c,d)=>{cx.beginPath();cx.moveTo(a,b);cx.lineTo(c,d);cx.stroke()};
+  if(gI===0||gI===1){const k=gI===0?1/3:.382;[k,1-k].forEach(f=>{L(W*f,0,W*f,H);L(0,H*f,W,H*f)})}
+  if(gI===2){L(0,0,W,H);L(W,0,0,H)}
+  if(gI===3){L(W/2,0,W/2,H);L(0,H/2,W,H/2)}
+  cx.shadowBlur=0;
+}
+$('gSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){gI=+b.dataset.i;draw()}});
+$('gFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=new Image();
+  im.onload=()=>{img=im;$('gName').textContent=f.name;$('gCv').parentElement.style.aspectRatio=im.width+'/'+im.height;draw()};im.src=URL.createObjectURL(f)});
+const ro=new ResizeObserver(draw);ro.observe(cv);
+
+/* 星空 */
+$('sN').max=AP.length-1;$('sN').value=3;$('sD').value=$('lD').value;
+function stars(){
+  const [w,crop,asp]=$('sS').value.split('|').map(Number),f=+$('sF').value||16,mp=+$('sMP').value||2400,N=AP[$('sN').value];
+  $('sNv').textContent='f/'+N;
+  const px=Math.sqrt(mp*1e4*asp),pitch=w*1000/px;
+  $('sOut').textContent=fmtT((35*N+30*pitch)/f);
+  $('s500').textContent=fmtT(500/(f*crop));
+  $('sISO').textContent=N<=2?'1600–3200':N<=2.8?'3200–6400':'6400〜';
+  const [y,mo,da]=$('sD').value.split('-').map(Number),jd=Date.UTC(y,mo-1,da,12)/DAY+J1970;
+  const age=((jd-2451550.1)%29.530589+29.530589)%29.530589,ill=(1-Math.cos(2*Math.PI*age/29.530589))/2;
+  $('sAge').textContent=age.toFixed(1);$('sIll').textContent=Math.round(ill*100)+'%';
+  $('sMoon').innerHTML=ill<.25?'<div class="warn" style="background:var(--lcd);border:1px solid var(--line)">月明かりが少なく、星空向きの日です。</div>':
+    ill>.7?'<div class="warn">月が明るい日です。天の川は写りにくいので、月の出ていない時間を狙うか、月夜の風景として撮るのがおすすめ。</div>':'';
+}
+['sS','sF','sMP','sN','sD'].forEach(id=>$(id).addEventListener('input',stars));
+
+/* メモ */
+let memos=[];try{memos=JSON.parse(localStorage.getItem('photo-memos')||'[]')}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save=()=>{try{localStorage.setItem('photo-memos',JSON.stringify(memos))}catch(e){}};
+function memoList(){
+  $('mCount').textContent=memos.length?memos.length+'件':'まだメモはありません';
+  $('mList').innerHTML=memos.map((x,i)=>`<div style="align-items:flex-start"><span><b style="font-family:inherit;font-size:16px">${esc(x.t||'無題')}</b><br><span class="k">${esc([x.n,x.s,x.i&&'ISO'+x.i].filter(Boolean).join(' · '))}　${esc(x.d)}</span>${x.x?'<br>'+esc(x.x):''}</span><button class="btn sub" data-i="${i}" style="min-height:44px;padding:6px 12px;flex:none">削除</button></div>`).join('');
+}
+$('mF').addEventListener('submit',e=>{e.preventDefault();
+  memos.unshift({t:$('mT').value,n:$('mN').value,s:$('mS').value,i:$('mI').value,x:$('mX').value,d:new Date().toLocaleDateString('ja-JP')});
+  save();memoList();$('mF').reset()});
+$('mList').addEventListener('click',e=>{const b=e.target.closest('button');if(b){memos.splice(+b.dataset.i,1);save();memoList()}});
+$('mCopy').addEventListener('click',()=>{const t=memos.map(x=>`${x.d} ${x.t}\n${x.n} ${x.s} ISO${x.i}\n${x.x}`).join('\n\n');
+  navigator.clipboard?.writeText(t).then(()=>{$('mCopy').textContent='コピーしました'},()=>{$('mCopy').textContent='コピーできませんでした'})});
+$('eMemo').addEventListener('click',()=>{$('mN').value=$('nNv').textContent;$('mS').value=$('eOut').textContent;$('mI').value=$('nIv').textContent;location.hash='memo';$('mT').focus()});
+
+/* レシピ */
+const rng=(a,b,s=1)=>{const o=[];for(let v=a;v<=b+1e-9;v+=s)o.push(+v.toFixed(2));return o};
+const sg=v=>typeof v==='number'?(v>0?'+'+v:String(v)):v;
+const OWS=['OFF','弱','強'];
+const FUJI_SIM=['PROVIA/スタンダード','Velvia/ビビッド','ASTIA/ソフト','クラシッククローム','REALA ACE','PRO Neg. Hi','PRO Neg. Std','クラシックネガ','ノスタルジックネガ','ETERNA/シネマ','ETERNA ブリーチバイパス','ACROS','ACROS+Yeフィルター','ACROS+Rフィルター','ACROS+Gフィルター','モノクロ','モノクロ+Yeフィルター','モノクロ+Rフィルター','モノクロ+Gフィルター','セピア'];
+const isMonoF=s=>/ACROS|モノクロ/.test(s.sim);
+const NIK_PC=['スタンダード','ニュートラル','ビビッド','モノクローム','フラットモノクローム','ディープトーンモノクローム','ポートレート','リッチトーンポートレート','風景','フラット'];
+const NIK_CR=['ドリーム','モーニング','ポップ','サンデー','ソンバー','ドラマ','サイレンス','ブリーチ','メランコリック','ピュア','デニム','トイ','セピア','ブルー','レッド','ピンク','チャコール','グラファイト','バイナリー','カーボン'].map((n,i)=>'クリエイティブ '+String(i+1).padStart(2,'0')+' '+n);
+const isMonoN=s=>/モノクローム/.test(s.pc),isCrN=s=>/クリエイティブ/.test(s.pc);
+const RS={
+ fuji:{head:'FUJIFILM GFX ／ 画質設定',note:'GFX100 II・GFX100S II の項目に準拠。古い機種には無い項目（REALA ACE、カラークロームブルーなど）があります。',f:[
+  {k:'sim',l:'フィルムシミュレーション',o:FUJI_SIM,d:'PROVIA/スタンダード'},
+  {k:'mwc',l:'モノクロ調整 WC（暖⇄寒）',o:rng(-18,18),d:0,on:isMonoF},
+  {k:'mmg',l:'モノクロ調整 MG（緑⇄マゼンタ）',o:rng(-18,18),d:0,on:isMonoF},
+  {k:'grain',l:'グレイン・エフェクト（強さ）',o:OWS,d:'OFF'},
+  {k:'gsize',l:'グレイン・エフェクト（粒度）',o:['小','大'],d:'小',on:s=>s.grain!=='OFF'},
+  {k:'cc',l:'カラークローム・エフェクト',o:OWS,d:'OFF',on:s=>!isMonoF(s)},
+  {k:'ccb',l:'カラークローム ブルー',o:OWS,d:'OFF',on:s=>!isMonoF(s)},
+  {k:'skin',l:'スムーススキン・エフェクト',o:OWS,d:'OFF'},
+  {k:'wb',l:'ホワイトバランス',o:['オート','オート（ホワイト優先）','オート（雰囲気優先）','色温度指定','晴天','日陰','蛍光灯1','蛍光灯2','蛍光灯3','電球','水中'],d:'オート'},
+  {k:'kel',l:'色温度 (K)',o:rng(2500,10000,100),d:5500,on:s=>s.wb==='色温度指定'},
+  {k:'wr',l:'WBシフト R（赤）',o:rng(-9,9),d:0},
+  {k:'wbb',l:'WBシフト B（青）',o:rng(-9,9),d:0},
+  {k:'dr',l:'ダイナミックレンジ',o:['オート','DR100','DR200','DR400'],d:'DR100'},
+  {k:'hl',l:'ハイライトトーン',o:rng(-2,4,.5),d:0},
+  {k:'sh',l:'シャドウトーン',o:rng(-2,4,.5),d:0},
+  {k:'col',l:'カラー',o:rng(-4,4),d:0,on:s=>!isMonoF(s)},
+  {k:'shp',l:'シャープネス',o:rng(-4,4),d:0},
+  {k:'nr',l:'高感度ノイズ低減',o:rng(-4,4),d:0},
+  {k:'cl',l:'明瞭度',o:rng(-5,5),d:0}],
+  pre:[['素直な日常',{sim:'PROVIA/スタンダード',hl:-1,sh:0,col:1,nr:-2}],
+   ['青空の風景',{sim:'Velvia/ビビッド',ccb:'弱',cc:'弱',dr:'DR200',hl:-1,sh:.5,col:0,shp:1,nr:-2}],
+   ['しっとり街角',{sim:'クラシッククローム',grain:'弱',gsize:'小',cc:'強',wr:2,wbb:-3,dr:'DR400',hl:-1,sh:1,col:-1,nr:-4,cl:-2}],
+   ['やわらか人物',{sim:'PRO Neg. Std',skin:'弱',wr:1,wbb:-1,hl:-1.5,sh:-1,col:-1,shp:-1,nr:-2}],
+   ['硬めのモノクロ',{sim:'ACROS+Rフィルター',grain:'強',gsize:'大',mwc:2,dr:'DR200',hl:1,sh:2,shp:1,nr:-4,cl:2}]]},
+ nikon:{head:'Nikon Z ／ ピクチャーコントロール',note:'Z6III・Z50II など新しめのZ機の項目に準拠。リッチトーンポートレートやディープトーンモノクロームなど、機種によって無いものがあります。色ごとの細かい調整（フレキシブルカラー）はNX Studioで作ってカードで読み込みます。',f:[
+  {k:'pc',l:'ピクチャーコントロール',o:[...NIK_PC,...NIK_CR],d:'スタンダード'},
+  {k:'eff',l:'適用度',o:rng(0,100,10),d:100,on:isCrN},
+  {k:'qs',l:'輪郭強調（クイックシャープ）',o:rng(-2,5,.25),d:0},
+  {k:'sp',l:'輪郭強調',o:rng(-3,9,.25),d:3},
+  {k:'mr',l:'ミドルレンジシャープ',o:rng(-5,5,.25),d:2},
+  {k:'cl',l:'明瞭度',o:rng(-5,5,.25),d:1},
+  {k:'ct',l:'コントラスト',o:rng(-3,3,.25),d:0},
+  {k:'br',l:'明るさ',o:rng(-1,1,.25),d:0,on:s=>!isCrN(s)},
+  {k:'sa',l:'彩度',o:rng(-3,3,.25),d:0,on:s=>!isMonoN(s)},
+  {k:'hu',l:'色相',o:rng(-3,3,.25),d:0,on:s=>!isMonoN(s)},
+  {k:'fe',l:'フィルター効果',o:['OFF','Y（黄）','O（オレンジ）','R（赤）','G（緑）'],d:'OFF',on:isMonoN},
+  {k:'tn',l:'調色',o:['B&W','セピア','クールトーン','レッド','イエロー','グリーン','ブルーグリーン','ブルー','パープルブルー','レッドパープル'],d:'B&W',on:isMonoN},
+  {k:'wb',l:'ホワイトバランス',o:['オート','オート（白を優先）','オート（雰囲気を残す）','自然光オート','晴天','曇天','晴天日陰','電球','蛍光灯','色温度設定'],d:'オート'},
+  {k:'kel',l:'色温度 (K)',o:rng(2500,10000,100),d:5500,on:s=>s.wb==='色温度設定'},
+  {k:'ab',l:'WB微調整 A⇄B（暖⇄寒）',o:rng(-6,6,.5),d:0},
+  {k:'gm',l:'WB微調整 G⇄M（緑⇄マゼンタ）',o:rng(-6,6,.25),d:0},
+  {k:'adl',l:'アクティブD-ライティング',o:['OFF','弱め','標準','強め','より強め','オート'],d:'OFF'}],
+  pre:[['素直な日常',{pc:'スタンダード',sp:3,ct:0,sa:0}],
+   ['青空の風景',{pc:'風景',mr:2.5,cl:1.5,ct:.5,sa:1,ab:.5,adl:'標準'}],
+   ['フィルムっぽく',{pc:'フラット',ct:1,sa:-1,hu:-.5,ab:-1.5,gm:-.5,cl:-.5,adl:'弱め'}],
+   ['やわらか人物',{pc:'ポートレート',qs:-1,sp:2,mr:0,cl:-1,ct:-.5,ab:-1}],
+   ['硬めのモノクロ',{pc:'モノクローム',fe:'R（赤）',ct:2,cl:2,sp:4}]]}
+};
+let rB='fuji',rS={},recs=[];
+try{recs=JSON.parse(localStorage.getItem('photo-recipes')||'[]')}catch(e){}
+const rDef=()=>Object.fromEntries(RS[rB].f.map(p=>[p.k,p.d]));
+function rFields(){
+  const S=RS[rB];
+  [...$('rBrand').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===rB));
+  $('rPre').innerHTML=S.pre.map((p,i)=>`<button type="button" data-i="${i}">${p[0]}</button>`).join('');
+  $('rFields').innerHTML=S.f.map(p=>`<label data-k="${p.k}">${p.l}<select data-k="${p.k}">${p.o.map(v=>`<option value="${esc(v)}">${esc(sg(v))}</option>`).join('')}</select></label>`).join('');
+  rSync();
+}
+function rSync(){
+  const S=RS[rB];
+  for(const p of S.f){const lab=$('rFields').querySelector(`label[data-k="${p.k}"]`),sel=lab.querySelector('select');
+    sel.value=String(rS[p.k]);lab.hidden=p.on?!p.on(rS):false}
+  $('rHead').textContent=S.head;$('rNote').textContent=S.note;
+  $('rTitle').textContent=$('rName').value||'名前のないレシピ';
+  $('rOut').innerHTML=rLines().map(([l,v])=>`<div><span>${esc(l)}</span><b style="font-family:inherit;font-size:16px;font-weight:700">${esc(v)}</b></div>`).join('');
+}
+const rLines=()=>RS[rB].f.filter(p=>!p.on||p.on(rS)).map(p=>[p.l,sg(rS[p.k])]);
+$('rBrand').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rB=b.dataset.b;rS=rDef();rFields()}});
+$('rPre').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const p=RS[rB].pre[+b.dataset.i];rS={...rDef(),...p[1]};$('rName').value=p[0];rSync()}});
+$('rFields').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const p=RS[rB].f.find(x=>x.k===k);
+  rS[k]=typeof p.d==='number'?+e.target.value:e.target.value;rSync()});
+$('rName').addEventListener('input',rSync);
+$('rReset').addEventListener('click',()=>{rS=rDef();$('rName').value='';rSync()});
+const rText=()=>`【${$('rName').value||'名前のないレシピ'}】${RS[rB].head}\n`+rLines().map(([l,v])=>`${l}：${v}`).join('\n');
+$('rCopy').addEventListener('click',()=>{navigator.clipboard?.writeText(rText()).then(()=>{$('rCopy').textContent='コピーしました'},()=>{$('rCopy').textContent='コピーできませんでした'})});
+const rSaveAll=()=>{try{localStorage.setItem('photo-recipes',JSON.stringify(recs))}catch(e){}};
+function rList(){
+  $('rCount').textContent=recs.length?'保存したレシピ '+recs.length+'件':'保存したレシピはまだありません';
+  $('rList').innerHTML=recs.map((r,i)=>`<div><span><b style="font-family:inherit;font-size:16px">${esc(r.n||'名前のないレシピ')}</b><br><span class="k">${r.b==='fuji'?'GFX':'Z'} · ${esc(r.s.sim||r.s.pc)}</span></span><span style="display:flex;gap:6px;flex:none"><button class="btn sub" data-a="load" data-i="${i}" style="min-height:44px;padding:6px 12px">開く</button><button class="btn sub" data-a="del" data-i="${i}" style="min-height:44px;padding:6px 12px">削除</button></span></div>`).join('');
+}
+$('rSave').addEventListener('click',()=>{const n=$('rName').value,j=recs.findIndex(r=>r.n===n&&r.b===rB&&n);
+  const r={n,b:rB,s:{...rS}};if(j>=0)recs[j]=r;else recs.unshift(r);rSaveAll();rList();$('rSave').textContent='保存しました';setTimeout(()=>$('rSave').textContent='レシピを保存',1500)});
+$('rList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
+  if(b.dataset.a==='del'){recs.splice(i,1);rSaveAll();rList()}else{const r=recs[i];rB=r.b;rS={...rDef(),...r.s};rFields();rS={...rDef(),...r.s};$('rName').value=r.n;rSync()}});
+rS=rDef();rFields();rList();
+
+/* タブ */
+const tabs=['exposure','dof','nd','light','grid','stars','recipe','memo'];
+function route(){const h=location.hash.slice(1),t=tabs.includes(h)?h:'exposure';
+  tabs.forEach(id=>$(id).classList.toggle('on',id===t));
+  document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+t));
+  if(t==='grid')draw()}
+addEventListener('hashchange',route);
+expo();dof();nd();light();stars();memoList();route();
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
